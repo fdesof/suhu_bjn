@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Suhu Bojonegoro 2023-2024</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js untuk Histogram -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background-color: #f5f5f5;
+        }
+        
+        /* Header Styles */
+        .site-header {
+            background: linear-gradient(135deg, #1a5f7a 0%, #2a9d8f 100%);
+            color: white;
+            padding: 0.8rem 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1000;
+            height: 70px;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo {
+            height: 45px;
+            width: auto;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+            transition: transform 0.3s ease;
+        }
+        
+        .logo:hover { transform: scale(1.1); }
+        .logo-dlh { border-radius: 50%; object-fit: cover; }
+
+        .judul {
+            color: white;
+            text-decoration: none;
+            font-size: 1.6rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .judul b { color: #ffd166; font-weight: 700; font-size: 1.8rem; }
+        .judul c { font-weight: 300; font-size: 1rem; opacity: 0.9; }
+        
+        #map {
+            width: 100%;
+            height: calc(100vh - 70px);
+            position: relative;
+        }
+        
+        /* Control Panel */
+        .control-panel {
+            position: absolute;
+            top: 85px;
+            right: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            width: 330px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .control-panel.minimized { height: 50px; }
+        
+        .panel-header {
+            background: linear-gradient(135deg, #1a5f7a 0%, #2a9d8f 100%);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .panel-title { font-weight: 600; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+        
+        .minimize-btn {
+            background: none; border: none; color: white; cursor: pointer;
+            font-size: 1.2rem; width: 30px; height: 30px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            transition: background-color 0.2s;
+        }
+        .minimize-btn:hover { background-color: rgba(255, 255, 255, 0.2); }
+        
+        .panel-content { padding: 20px; max-height: 70vh; overflow-y: auto; }
+        .control-panel.minimized .panel-content { display: none; }
+        
+        .control-section { margin-bottom: 25px; }
+        
+        .section-title {
+            font-weight: 600; color: #1a5f7a; margin-bottom: 15px;
+            padding-bottom: 8px; border-bottom: 2px solid #e9ecef;
+            display: flex; align-items: center; gap: 8px;
+        }
+        
+        .layer-control {
+            margin-bottom: 15px; padding: 15px;
+            background: #f8f9fa; border-radius: 8px; border: 1px solid #e9ecef;
+        }
+        
+        .layer-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+        }
+        
+        .layer-name { display: flex; align-items: center; gap: 10px; font-weight: 500; color: #333; }
+        .layer-icon { width: 12px; height: 12px; border-radius: 50%; }
+        
+        /* Toggle Switch */
+        .switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 22px;
+        }
+        
+        .slider:before {
+            position: absolute; content: ""; height: 16px; width: 16px;
+            left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;
+        }
+        
+        input:checked + .slider { background-color: #27ae60; }
+        input:checked + .slider:before { transform: translateX(22px); }
+        
+        /* Transparency Controls */
+        .transparency-control { margin-top: 15px; padding-top: 15px; border-top: 1px solid #dee2e6; }
+        
+        .transparency-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #555; font-size: 14px; }
+        .transparency-value { font-weight: 600; color: #27ae60; min-width: 35px; text-align: right; }
+        
+        .transparency-slider {
+            width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
+            background: #dee2e6; border-radius: 3px; outline: none;
+        }
+        
+        .transparency-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+            background: #27ae60; cursor: pointer; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        /* Temporal Controls Sederhana */
+        .temporal-control { margin-top: 15px; padding-top: 15px; border-top: 1px solid #dee2e6; }
+        .temporal-display { text-align: center; margin-bottom: 10px; }
+        .current-date { font-size: 18px; font-weight: bold; color: #2c3e50; }
+        .date-range { font-size: 12px; color: #7f8c8d; }
+        
+        .timeline-container { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px;
+            margin-bottom: 10px; 
+        }
+        
+        .time-slider {
+            flex: 1;
+            height: 6px; -webkit-appearance: none; appearance: none;
+            background: #ddd; border-radius: 3px; outline: none;
+        }
+        
+        .time-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 18px; height: 18px;
+            background: #e74c3c; border-radius: 50%; cursor: pointer;
+            border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .play-btn {
+            width: 36px; height: 36px; border: none; border-radius: 50%;
+            background: #27ae60; color: white; cursor: pointer;
+            font-size: 14px; transition: background 0.2s;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; 
+        }
+        .play-btn:hover { background: #229954; }
+        .play-btn.playing { background: #e74c3c; }
+        
+        .timeline-labels { display: flex; justify-content: space-between; font-size: 11px; color: #95a5a6; margin-top: 5px; padding-right: 46px;}
+
+        /* Basemap Controls */
+        .basemap-controls { display: flex; flex-direction: column; gap: 12px; }
+        
+        .basemap-option {
+            display: flex; align-items: center; padding: 12px;
+            background: #f8f9fa; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; border: 2px solid transparent;
+        }
+        .basemap-option:hover { background: #e9ecef; }
+        .basemap-option.active { border-color: #27ae60; background: #e8f4f3; }
+        
+        .basemap-radio { margin-right: 12px; width: 18px; height: 18px; border: 2px solid #adb5bd; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .basemap-option.active .basemap-radio { border-color: #27ae60; }
+        .basemap-option.active .basemap-radio:after { content: ''; width: 10px; height: 10px; background: #27ae60; border-radius: 50%; }
+        
+        .basemap-info { display: flex; flex-direction: column; gap: 2px; }
+        .basemap-name { font-weight: 500; color: #333; }
+        .basemap-desc { font-size: 12px; color: #666; }
+        
+        /* Legend Styles */
+        .legend-panel {
+            position: absolute; bottom: 40px; left: 20px;
+            background: white; border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            z-index: 1000; width: 320px; overflow: hidden;
+        }
+        
+        .legend-panel.minimized { height: 50px; }
+        .legend-panel.minimized .legend-content { display: none; }
+        
+        .legend-header {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white; padding: 12px 15px;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        
+        .legend-content { padding: 15px; }
+        
+        /* Color Ramp sesuai gambar: Biru tua → Biru → Cyan → Hijau → Kuning → Oranye → Merah */
+        .color-ramp {
+            height: 24px; border-radius: 4px; margin-bottom: 8px;
+            background: linear-gradient(to right, 
+                #2c115f,  /* Ungu/Biru tua */
+                #1f4e79,  /* Biru tua */
+                #2e7ad1,  /* Biru */
+                #4fc3f7,  /* Biru muda/Cyan */
+                #26c6da,  /* Cyan */
+                #26a69a,  /* Teal */
+                #66bb6a,  /* Hijau */
+                #9ccc65,  /* Hijau muda */
+                #d4e157,  /* Kuning hijau */
+                #ffee58,  /* Kuning */
+                #ffca28,  /* Kuning oranye */
+                #ff7043,  /* Oranye */
+                #e53935,  /* Merah oranye */
+                #c62828,  /* Merah */
+                #8e0000   /* Merah tua */
+            );
+            position: relative;
+            border: 1px solid #ddd;
+        }
+        
+        .ramp-labels { 
+            display: flex; justify-content: space-between; 
+            font-size: 11px; color: #666; margin-bottom: 15px;
+            font-weight: 500;
+        }
+        
+        .histogram-container { height: 140px; margin-top: 10px; }
+        
+        .stats-info {
+            display: flex; justify-content: space-between; margin-top: 10px;
+            padding-top: 10px; border-top: 1px solid #eee; font-size: 12px; color: #555;
+        }
+
+        /* Citation */
+        .citation-simple {
+            position: absolute;
+            bottom: 55px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            color: #666;
+            z-index: 1000;
+            font-style: italic;
+        }
+
+        /* Coordinate Display */
+        .coordinate-display {
+            position: absolute; bottom: 20px; right: 20px;
+            background: white; padding: 8px 12px; border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000; font-size: 12px; color: #333;
+            font-family: monospace; display: flex; align-items: center; gap: 10px;
+        }
+        .coord-icon { color: #27ae60; }
+
+        /* Reset Zoom Control */
+        .leaflet-control-reset {
+            background: white; border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.65); margin-top: 10px;
+        }
+        .leaflet-control-reset a {
+            background-color: white; border-radius: 4px;
+            width: 40px; height: 40px; line-height: 40px;
+            display: block; text-align: center; color: #333; font-size: 16px;
+        }
+        .leaflet-control-reset a:hover { background-color: #f4f4f4; }
+        
+        /* Leaflet Controls */
+        .leaflet-control-zoom {
+            border: none !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15) !important;
+            border-radius: 8px !important; overflow: hidden;
+        }
+        .leaflet-control-zoom a {
+            width: 40px !important; height: 40px !important; line-height: 40px !important;
+            font-size: 20px !important; background: white !important;
+            color: #333 !important; border: none !important; border-radius: 0 !important;
+        }
+        .leaflet-control-zoom a:first-child { border-bottom: 1px solid #eee !important; }
+        .leaflet-control-zoom a:hover { background: #f8f9fa !important; color: #27ae60 !important; }
+        
+        /* Loading & Error Indicators */
+        .loading-indicator, .error-indicator {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255,255,255,0.95); padding: 20px;
+            border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 2000; text-align: center; display: none;
+        }
+        
+        .error-indicator { background: #ffebee; border: 2px solid #e74c3c; }
+        .error-indicator h3 { color: #e74c3c; margin-bottom: 10px; }
+        .error-indicator p { color: #666; font-size: 14px; margin-bottom: 15px; }
+        .error-indicator button {
+            padding: 8px 20px; background: #e74c3c; color: white;
+            border: none; border-radius: 4px; cursor: pointer;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3; border-top: 4px solid #3498db;
+            border-radius: 50%; width: 40px; height: 40px;
+            animation: spin 1s linear infinite; margin: 0 auto 10px;
+        }
+        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Debug Info */
+        .debug-info {
+            position: absolute; top: 85px; left: 20px;
+            background: rgba(0,0,0,0.8); color: #0f0;
+            padding: 10px; border-radius: 5px;
+            font-family: monospace; font-size: 12px;
+            z-index: 1000; display: none; max-width: 400px;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .site-header { padding: 0.8rem 1rem; }
+            .logo { height: 35px; }
+            .logo-container { gap: 8px; }
+            .judul { font-size: 1.4rem; }
+            .judul b { font-size: 1.5rem; }
+            .judul c { font-size: 0.9rem; }
+            .control-panel { top: 75px; right: 10px; width: calc(100% - 20px); }
+            .legend-panel { bottom: 10px; left: 10px; width: calc(100% - 20px); }
+            .coordinate-display { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header dengan Logo -->
+    <header class="site-header">
+        <div class="header-left">
+            <div class="logo-container">
+                <img src="css/images/logoBJN.png" alt="Logo Kabupaten Bojonegoro" class="logo logo-bjn">
+                <img src="css/images/logoDLH.jpg" alt="Logo DLH Bojonegoro" class="logo logo-dlh">
+            </div>
+            <h1>
+                <a class="judul">
+                    <b>webGIS Suhu</b> <c>Suhu Permukaan Wilayah Kabupaten Bojonegoro 2023-2025</c>
+                </a>
+            </h1>
+        </div>
+    </header>
+    
+    <!-- Map Container -->
+    <div id="map"></div>
+    
+    <!-- Debug Info -->
+    <div class="debug-info" id="debug-info">
+        <div>Debug Mode</div>
+        <div id="debug-path"></div>
+        <div id="debug-error"></div>
+    </div>
+    
+    <!-- Loading Indicator -->
+    <div class="loading-indicator" id="loading">
+        <div class="loading-spinner"></div>
+        <div>Memuat data suhu...</div>
+        <div id="loading-file" style="font-size: 12px; color: #666; margin-top: 5px;"></div>
+    </div>
+    
+    <!-- Error Indicator -->
+    <div class="error-indicator" id="error-panel">
+        <h3><i class="fas fa-exclamation-triangle"></i> Gagal Memuat Data</h3>
+        <p id="error-message">File tidak ditemukan</p>
+        <div id="error-detail" style="font-size: 11px; color: #999; margin-bottom: 15px;"></div>
+        <button onclick="retryLoad()">Coba Lagi</button>
+        <button onclick="showDebug()" style="background: #666; margin-left: 5px;">Debug</button>
+    </div>
+    
+    <!-- Control Panel -->
+    <div class="control-panel" id="control-panel">
+        <div class="panel-header" id="panel-header">
+            <div class="panel-title">
+                <i class="fas fa-sliders-h"></i>
+                <span>Kontrol Peta</span>
+            </div>
+            <button class="minimize-btn" id="minimize-btn">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="panel-content" id="panel-content">
+            <!-- Layer Controls - Suhu -->
+            <div class="control-section">
+                <div class="section-title">
+                    <i class="fas fa-layer-group"></i>
+                    <span>Layer Suhu</span>
+                </div>
+                
+                <div class="layer-control">
+                    <div class="layer-header">
+                        <div class="layer-name">
+                            <div class="layer-icon" style="background-color: #e74c3c;"></div>
+                            <span>Data Suhu</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="toggle-suhu" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="transparency-control">
+                        <div class="transparency-label">
+                            <span>Transparansi:</span>
+                            <span class="transparency-value" id="transparency-value-suhu">70%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value="70" class="transparency-slider" id="transparency-suhu">
+                    </div>
+                    
+                    <!-- Temporal Control Sederhana -->
+                    <div class="temporal-control">
+                        <div class="temporal-display">
+                            <div class="current-date" id="current-date">Januari 2023</div>
+                            <div class="date-range">(<span id="current-band">1</span> / 36)</div>
+                        </div>
+                        
+                        <div class="timeline-container">
+                            <input type="range" min="0" max="35" value="0" step="1" class="time-slider" id="time-slider">
+                            <button class="play-btn" id="btn-play" title="Play/Pause">
+                                <i class="fas fa-play"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="timeline-labels">
+                            <span>2023</span>
+                            <span>2024</span>
+                            <span>2025</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Basemap Controls -->
+            <div class="control-section">
+                <div class="section-title">
+                    <i class="fas fa-map"></i>
+                    <span>Pilihan Basemap</span>
+                </div>
+                
+                <div class="basemap-controls">
+                    <div class="basemap-option active" data-basemap="osm">
+                        <div class="basemap-radio"></div>
+                        <div class="basemap-info">
+                            <div class="basemap-name">Peta Standar</div>
+                            <div class="basemap-desc">OpenStreetMap - tampilan standar</div>
+                        </div>
+                    </div>
+                    
+                    <div class="basemap-option" data-basemap="satellite">
+                        <div class="basemap-radio"></div>
+                        <div class="basemap-info">
+                            <div class="basemap-name">Citra Satelit</div>
+                            <div class="basemap-desc">Google Hybrid - citra satelit dengan label</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Legend Panel -->
+    <div class="legend-panel" id="legend-panel">
+        <div class="legend-header" id="legend-header">
+            <div class="panel-title">
+                <i class="fas fa-chart-bar"></i>
+                <span>Legenda Suhu</span>
+            </div>
+            <button class="minimize-btn" id="legend-minimize-btn">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+        <div class="legend-content" id="legend-content">
+            <div style="font-size: 12px; color: #666; margin-bottom: 8px;">
+                Rentang: <b>17°C - 47°C</b>
+            </div>
+            
+            <!-- Color Ramp -->
+            <div class="color-ramp"></div>
+            <div class="ramp-labels">
+                <span style="color: #2c115f;">17°C (Dingin)</span>
+                <span style="color: #a5d63a;">32°C</span>
+                <span style="color: #8e0000;">47°C (Panas)</span>
+            </div>
+            
+            <!-- Histogram -->
+            <div class="histogram-container">
+                <canvas id="histogram-chart"></canvas>
+            </div>
+            
+            <!-- Statistik -->
+            <div class="stats-info">
+                <span>Min: <b id="stat-min">-</b>°C</span>
+                <span>Mean: <b id="stat-mean">-</b>°C</span>
+                <span>Max: <b id="stat-max">-</b>°C</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Citation Display -->
+    <div class="citation-simple">
+        Data: Wan et al. (2021) MOD11A1.061 | NASA LP DAAC
+    </div>
+
+    <!-- Coordinate Display -->
+    <div class="coordinate-display" id="coordinate-display">
+        <i class="fas fa-crosshairs coord-icon"></i>
+        <span id="coordinates">-7.1500, 111.8800</span>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/geotiff@2.0.7/dist-browser/geotiff.js"></script>
+    <script src="https://unpkg.com/georaster@1.6.0/dist/georaster.browser.bundle.min.js"></script>
+    <script src="https://unpkg.com/georaster-layer-for-leaflet@3.10.0/dist/georaster-layer-for-leaflet.min.js"></script>
+    
+    <script>
+        // ==================== KONFIGURASI ====================
+        const CONFIG = {
+            basePath: 'data/suhu/',
+            months: [
+                // 2023
+                '2023.01', '2023.02', '2023.03', '2023.04', '2023.05', '2023.06',
+                '2023.07', '2023.08', '2023.09', '2023.10', '2023.11', '2023.12',
+                // 2024
+                '2024.01', '2024.02', '2024.03', '2024.04', '2024.05', '2024.06',
+                '2024.07', '2024.08', '2024.09', '2024.10', '2024.11', '2024.12',
+                // 2025
+                '2025.01', '2025.02', '2025.03', '2025.04', '2025.05', '2025.06',
+                '2025.07', '2025.08', '2025.09', '2025.10', '2025.11', '2025.12'
+            ],
+            suhuConfig: {
+                min: 17,
+                max: 47,
+                numClasses: 30,
+                classWidth: 1
+            },
+            currentIndex: 0,
+            isPlaying: false,
+            playInterval: null,
+            playSpeed: 1000,
+            cache: {}
+        };
+        
+        // ==================== COLOR RAMP: BIRU TUA → BIRU → CYAN → HIJAU → KUNING → ORANYE → MERAH ====================
+        // Sesuai gambar yang dilampirkan
+        function generateColorRamp() {
+            const colors = [
+                '#2c115f',  // 0: Ungu/Biru tua (17°C)
+                '#381a6e',  // 1
+                '#45237d',  // 2
+                '#522c8c',  // 3
+                '#5f359b',  // 4
+                '#1f4e79',  // 5: Biru tua
+                '#265a96',  // 6
+                '#2d66b3',  // 7
+                '#3472d0',  // 8
+                '#3b7eed',  // 9
+                '#4fc3f7',  // 10: Biru muda/Cyan (24°C)
+                '#42bfd4',  // 11
+                '#35bbb1',  // 12
+                '#28b78e',  // 13
+                '#1bb36b',  // 14
+                '#66bb6a',  // 15: Hijau (29°C)
+                '#7bc45a',  // 16
+                '#90cd4a',  // 17
+                '#a5d63a',  // 18
+                '#badf2a',  // 19
+                '#ffee58',  // 20: Kuning (34°C)
+                '#ffe045',  // 21
+                '#ffd232',  // 22
+                '#ffc41f',  // 23
+                '#ffb60c',  // 24
+                '#ff7043',  // 25: Oranye (36°C)
+                '#f9633a',  // 26
+                '#f35631',  // 27
+                '#ed4928',  // 28
+                '#e73c1f',  // 29
+                '#c62828',  // 30: Merah (42°C)
+                '#b51c1c',  // 31
+                '#a41010',  // 32
+                '#930404',  // 33
+                '#8e0000'   // 34: Merah tua (47°C)
+            ];
+            
+            // Ambil 30 warna saja untuk 30 kelas
+            const step = Math.floor(colors.length / CONFIG.suhuConfig.numClasses);
+            const selectedColors = [];
+            for (let i = 0; i < CONFIG.suhuConfig.numClasses; i++) {
+                const idx = Math.min(i * step, colors.length - 1);
+                selectedColors.push(colors[idx]);
+            }
+            
+            return selectedColors;
+        }
+        
+        const COLOR_RAMP = generateColorRamp();
+        
+        // ==================== GLOBAL VARIABLES ====================
+        var map;
+        var layer_GoogleHybrid_0, layer_OSMStandard_1;
+        var currentSuhuLayer = null;
+        var histogramChart = null;
+        var currentGeoRaster = null;
+        
+        // ==================== GET COLOR ====================
+        function getSuhuColor(value) {
+            if (value === null || value === undefined || isNaN(value)) return null;
+            
+            const { min, max, numClasses } = CONFIG.suhuConfig;
+            const clampedValue = Math.max(min, Math.min(max, value));
+            const index = Math.floor((clampedValue - min) / (max - min) * numClasses);
+            const safeIndex = Math.min(index, numClasses - 1);
+            
+            return COLOR_RAMP[safeIndex];
+        }
+        
+        // ==================== INITIALIZATION ====================
+        function initializeMap() {
+            map = L.map('map', {
+                zoomControl: false,
+                maxZoom: 28,
+                minZoom: 1
+            }).setView([-7.1500, 111.8800], 9);
+            
+            map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+            
+            setupBaseLayers();
+            setupUIControls();
+            setupMapEvents();
+            initHistogram();
+            
+            checkFileAvailability(0).then(available => {
+                if (available) {
+                    loadSuhuLayer(0);
+                } else {
+                    showError('File TIFF tidak ditemukan', 'Pastikan folder data/suhu/ berisi file 2023.01.tif s/d 2025.12.tif');
+                }
+            });
+            
+            setTimeout(() => map.invalidateSize(), 100);
+        }
+        
+        // ==================== FILE CHECK ====================
+        async function checkFileAvailability(index) {
+            const month = CONFIG.months[index];
+            const url = CONFIG.basePath + month + '.tif';
+            
+            try {
+                const response = await fetch(url, { method: 'HEAD' });
+                return response.ok;
+            } catch (e) {
+                return false;
+            }
+        }
+        
+        // ==================== LOAD LAYER ====================
+        async function loadSuhuLayer(index) {
+            const month = CONFIG.months[index];
+            const url = CONFIG.basePath + month + '.tif';
+            
+            document.getElementById('debug-path').textContent = 'Path: ' + url;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('loading-file').textContent = 'File: ' + month + '.tif';
+            document.getElementById('error-panel').style.display = 'none';
+            
+            try {
+                if (currentSuhuLayer) {
+                    map.removeLayer(currentSuhuLayer);
+                }
+                
+                if (CONFIG.cache[month]) {
+                    currentSuhuLayer = CONFIG.cache[month].layer;
+                    currentGeoRaster = CONFIG.cache[month].georaster;
+                    currentSuhuLayer.addTo(map);
+                    updateHistogramFromData();
+                    updateTemporalUI(index);
+                    document.getElementById('loading').style.display = 'none';
+                    return;
+                }
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const arrayBuffer = await response.arrayBuffer();
+                
+                if (arrayBuffer.byteLength === 0) {
+                    throw new Error('File kosong (0 bytes)');
+                }
+                
+                const georaster = await parseGeoraster(arrayBuffer);
+                currentGeoRaster = georaster;
+                
+                currentSuhuLayer = new GeoRasterLayer({
+                    georaster: georaster,
+                    opacity: parseInt(document.getElementById('transparency-suhu').value) / 100,
+                    resolution: 128,
+                    pixelValuesToColorFn: values => {
+                        const value = values[0];
+                        if (value === null || value === undefined || value === 0 || isNaN(value)) {
+                            return null;
+                        }
+                        return getSuhuColor(value);
+                    }
+                });
+                
+                currentSuhuLayer.addTo(map);
+                
+                CONFIG.cache[month] = {
+                    layer: currentSuhuLayer,
+                    georaster: georaster
+                };
+                
+                updateTemporalUI(index);
+                updateHistogramFromData();
+                
+                if (index === 0) {
+                    const bounds = currentSuhuLayer.getBounds();
+                    if (bounds) map.fitBounds(bounds);
+                }
+                
+            } catch (error) {
+                showError(`Gagal memuat: ${month}.tif`, `Error: ${error.message}<br>Path: ${url}`);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+        
+        // ==================== ERROR HANDLING ====================
+        function showError(title, detail) {
+            document.getElementById('error-message').innerHTML = title;
+            document.getElementById('error-detail').innerHTML = detail;
+            document.getElementById('error-panel').style.display = 'block';
+        }
+        
+        function retryLoad() {
+            loadSuhuLayer(CONFIG.currentIndex);
+        }
+        
+        function showDebug() {
+            const debug = document.getElementById('debug-info');
+            debug.style.display = debug.style.display === 'none' ? 'block' : 'none';
+        }
+        
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+                showDebug();
+            }
+        });
+        
+        // ==================== UI UPDATES ====================
+        function updateTemporalUI(index) {
+            const month = CONFIG.months[index];
+            const [year, mon] = month.split('.');
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                               'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            document.getElementById('current-date').textContent = monthNames[parseInt(mon)-1] + ' ' + year;
+            document.getElementById('current-band').textContent = index + 1;
+            document.getElementById('time-slider').value = index;
+            CONFIG.currentIndex = index;
+        }
+        
+        // ==================== HISTOGRAM ====================
+        function initHistogram() {
+            const ctx = document.getElementById('histogram-chart').getContext('2d');
+            
+            // Labels tetap 17-47°C
+            const labels = [];
+            for (let i = 0; i < CONFIG.suhuConfig.numClasses; i++) {
+                const val = CONFIG.suhuConfig.min + i;
+                labels.push(val.toString());
+            }
+            
+            histogramChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Frekuensi',
+                        data: new Array(CONFIG.suhuConfig.numClasses).fill(0),
+                        backgroundColor: COLOR_RAMP,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: 'Distribusi Suhu',
+                            font: { size: 11 }
+                        }
+                    },
+                    scales: {
+                        x: { 
+                            title: { display: true, text: 'Suhu (°C)', font: { size: 10 } },
+                            ticks: { 
+                                font: { size: 8 },
+                                maxTicksLimit: 10
+                            }
+                        },
+                        y: { 
+                            beginAtZero: true, 
+                            ticks: { font: { size: 9 } },
+                            title: { display: true, text: 'Pixel', font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateHistogramFromData() {
+            if (!currentGeoRaster || !currentGeoRaster.values) {
+                return;
+            }
+            
+            try {
+                const values = currentGeoRaster.values[0];
+                if (!values || !Array.isArray(values)) {
+                    return;
+                }
+                
+                // Inisialisasi 30 bins untuk range 17-47
+                const bins = new Array(CONFIG.suhuConfig.numClasses).fill(0);
+                const { min, max, numClasses, classWidth } = CONFIG.suhuConfig;
+                const noDataValue = currentGeoRaster.noDataValue || 0;
+                
+                let minVal = Infinity, maxVal = -Infinity, sum = 0;
+                let validCount = 0;
+                
+                // Process data
+                for (let i = 0; i < values.length; i++) {
+                    const row = values[i];
+                    if (!row) continue;
+                    
+                    for (let j = 0; j < row.length; j++) {
+                        const val = row[j];
+                        
+                        if (val !== null && val !== undefined && !isNaN(val) && val !== noDataValue) {
+                            if (val < minVal) minVal = val;
+                            if (val > maxVal) maxVal = val;
+                            sum += val;
+                            validCount++;
+                            
+                            // Hitung bin untuk range 17-47
+                            let binIndex = Math.floor((val - min) / classWidth);
+                            
+                            // Clamp ke range yang valid
+                            if (binIndex < 0) binIndex = 0;
+                            if (binIndex >= numClasses) binIndex = numClasses - 1;
+                            
+                            bins[binIndex]++;
+                        }
+                    }
+                }
+                
+                if (validCount === 0) {
+                    resetHistogram();
+                    return;
+                }
+                
+                // Update histogram - skala tetap 17-47
+                histogramChart.data.datasets[0].data = bins;
+                histogramChart.update('active');
+                
+                // Update statistik
+                const mean = sum / validCount;
+                document.getElementById('stat-min').textContent = minVal.toFixed(1);
+                document.getElementById('stat-mean').textContent = mean.toFixed(1);
+                document.getElementById('stat-max').textContent = maxVal.toFixed(1);
+                
+            } catch (error) {
+                console.error('Error updating histogram:', error);
+                resetHistogram();
+            }
+        }
+        
+        function resetHistogram() {
+            histogramChart.data.datasets[0].data = new Array(CONFIG.suhuConfig.numClasses).fill(0);
+            histogramChart.update();
+            document.getElementById('stat-min').textContent = '-';
+            document.getElementById('stat-mean').textContent = '-';
+            document.getElementById('stat-max').textContent = '-';
+        }
+        
+        // ==================== BASE LAYERS ====================
+        function setupBaseLayers() {
+            layer_GoogleHybrid_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                opacity: 1.0,
+                attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>',
+                minZoom: 1, maxZoom: 28, minNativeZoom: 0, maxNativeZoom: 20
+            });
+            
+            layer_OSMStandard_1 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                opacity: 1.0,
+                attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+                minZoom: 1, maxZoom: 28, minNativeZoom: 0, maxNativeZoom: 19
+            });
+            
+            layer_OSMStandard_1.addTo(map);
+        }
+        
+        // ==================== UI CONTROLS ====================
+        function setupUIControls() {
+            // Control Panel minimize
+            setupPanelToggle('control-panel', 'minimize-btn', 'panel-header');
+            
+            // Legend Panel minimize
+            const legendPanel = document.getElementById('legend-panel');
+            const legendBtn = document.getElementById('legend-minimize-btn');
+            const legendHeader = document.getElementById('legend-header');
+            const legendIcon = legendBtn.querySelector('i');
+            
+            const toggleLegend = () => {
+                legendPanel.classList.toggle('minimized');
+                if (legendPanel.classList.contains('minimized')) {
+                    legendIcon.classList.remove('fa-chevron-up');
+                    legendIcon.classList.add('fa-chevron-down');
+                } else {
+                    legendIcon.classList.remove('fa-chevron-down');
+                    legendIcon.classList.add('fa-chevron-up');
+                }
+            };
+            
+            legendHeader.addEventListener('click', toggleLegend);
+            legendBtn.addEventListener('click', (e) => { 
+                e.stopPropagation(); 
+                toggleLegend(); 
+            });
+            
+            // Toggle suhu layer
+            document.getElementById('toggle-suhu').addEventListener('change', function(e) {
+                if (currentSuhuLayer) {
+                    if (e.target.checked) {
+                        currentSuhuLayer.addTo(map);
+                    } else {
+                        map.removeLayer(currentSuhuLayer);
+                    }
+                }
+            });
+            
+            // Transparency
+            const slider = document.getElementById('transparency-suhu');
+            const value = document.getElementById('transparency-value-suhu');
+            slider.addEventListener('input', function() {
+                value.textContent = this.value + '%';
+                if (currentSuhuLayer) currentSuhuLayer.setOpacity(this.value / 100);
+            });
+            
+            // Temporal slider
+            document.getElementById('time-slider').addEventListener('input', function(e) {
+                if (CONFIG.isPlaying) togglePlay();
+                loadSuhuLayer(parseInt(e.target.value));
+            });
+            
+            // Play/Pause button
+            document.getElementById('btn-play').addEventListener('click', togglePlay);
+            
+            // Basemap
+            document.querySelectorAll('.basemap-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    const basemap = this.getAttribute('data-basemap');
+                    document.querySelectorAll('.basemap-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    if (basemap === 'osm') {
+                        map.removeLayer(layer_GoogleHybrid_0);
+                        map.addLayer(layer_OSMStandard_1);
+                    } else {
+                        map.removeLayer(layer_OSMStandard_1);
+                        map.addLayer(layer_GoogleHybrid_0);
+                    }
+                });
+            });
+            
+            // Reset zoom
+            const ResetZoomControl = L.Control.extend({
+                options: { position: 'topleft' },
+                onAdd: function(map) {
+                    const container = L.DomUtil.create('div', 'leaflet-control leaflet-control-reset');
+                    const link = L.DomUtil.create('a', '', container);
+                    link.href = '#';
+                    link.title = 'Reset Zoom';
+                    link.innerHTML = '<i class="fas fa-home"></i>';
+                    
+                    L.DomEvent
+                        .on(link, 'mousedown dblclick', L.DomEvent.stopPropagation)
+                        .on(link, 'click', L.DomEvent.stop)
+                        .on(link, 'click', () => map.setView([-7.1500, 111.8800], 9));
+                    
+                    return container;
+                }
+            });
+            
+            map.addControl(new ResetZoomControl());
+            L.control.zoom({ position: 'topleft' }).addTo(map);
+        }
+        
+        function setupPanelToggle(panelId, btnId, headerId) {
+            const panel = document.getElementById(panelId);
+            const btn = document.getElementById(btnId);
+            const header = document.getElementById(headerId);
+            const icon = btn.querySelector('i');
+            
+            const toggle = () => {
+                panel.classList.toggle('minimized');
+                if (panel.classList.contains('minimized')) {
+                    icon.classList.remove('fa-chevron-up');
+                    icon.classList.add('fa-chevron-down');
+                } else {
+                    icon.classList.remove('fa-chevron-down');
+                    icon.classList.add('fa-chevron-up');
+                }
+            };
+            
+            header.addEventListener('click', toggle);
+            btn.addEventListener('click', (e) => { 
+                e.stopPropagation(); 
+                toggle(); 
+            });
+        }
+        
+        function togglePlay() {
+            const btn = document.getElementById('btn-play');
+            const icon = btn.querySelector('i');
+            
+            if (CONFIG.isPlaying) {
+                clearInterval(CONFIG.playInterval);
+                CONFIG.isPlaying = false;
+                btn.classList.remove('playing');
+                icon.classList.remove('fa-pause');
+                icon.classList.add('fa-play');
+            } else {
+                CONFIG.isPlaying = true;
+                btn.classList.add('playing');
+                icon.classList.remove('fa-play');
+                icon.classList.add('fa-pause');
+                
+                CONFIG.playInterval = setInterval(() => {
+                    let next = CONFIG.currentIndex + 1;
+                    if (next >= 36) next = 0;
+                    loadSuhuLayer(next);
+                }, CONFIG.playSpeed);
+            }
+        }
+        
+        // ==================== MAP EVENTS ====================
+        function setupMapEvents() {
+            map.on('mousemove', (e) => {
+                document.getElementById('coordinates').textContent = 
+                    `${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}`;
+            });
+        }
+        
+        // ==================== START ====================
+        document.addEventListener('DOMContentLoaded', initializeMap);
+    </script>
+</body>
+</html>

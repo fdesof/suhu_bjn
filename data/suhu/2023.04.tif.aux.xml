@@ -1,0 +1,12 @@
+<PAMDataset>
+  <PAMRasterBand band="1">
+    <Description>LST_Day_1km</Description>
+    <Metadata>
+      <MDI key="STATISTICS_MINIMUM">24.92</MDI>
+      <MDI key="STATISTICS_MAXIMUM">35.65</MDI>
+      <MDI key="STATISTICS_MEAN">29.931222989728</MDI>
+      <MDI key="STATISTICS_STDDEV">1.6351326451511</MDI>
+      <MDI key="STATISTICS_VALID_PERCENT">54.65</MDI>
+    </Metadata>
+  </PAMRasterBand>
+</PAMDataset>
